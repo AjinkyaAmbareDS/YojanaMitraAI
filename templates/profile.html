@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Profile Wizard — YojanaMitra AI{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 820px; padding-bottom: 3rem;">
+  <div class="page-header">
+    <h1 data-i18n="nav_profile">Profile Wizard</h1>
+    <p>Fill simple non-sensitive details step by step so our rule engine can match Central &amp; Maharashtra schemes accurately.</p>
+  </div>
+
+  <div class="privacy-callout">
+    <span>🔒</span>
+    <span data-i18n="privacy_badge">Privacy First: We never ask for Aadhaar, bank account, IFSC, or PAN numbers.</span>
+  </div>
+
+  <!-- Quick Sample Citizen Loader for Hackathon Demo -->
+  <div class="flat-panel mb-2" style="padding: 0.95rem 1.15rem;">
+    <div class="flex-between">
+      <strong style="font-size:0.84rem; color: var(--saffron);">Demo Quick-Fill (Sample Citizens):</strong>
+      <div class="flex-row">
+        <button type="button" class="btn btn-secondary btn-sm" data-preset="ladki">MH Woman (₹1.8L)</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-preset="sc_student">SC Student (₹1.9L)</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-preset="farmer">Farmer (₹1.4L)</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-preset="senior">Senior 72+</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-preset="pwd">PwD Artisan (₹42k)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wizard-steps" aria-label="Wizard steps">
+    <div class="wizard-pill active" data-step-pill="1">1. Personal</div>
+    <div class="wizard-pill" data-step-pill="2">2. Income &amp; Work</div>
+    <div class="wizard-pill" data-step-pill="3">3. Accuracy Flags</div>
+  </div>
+
+  <div id="wizardAlert" class="alert alert-error hidden" role="alert"></div>
+
+  <form id="profileForm" class="flat-panel" novalidate>
+    <!-- Step 1 -->
+    <div data-step-panel="1">
+      <h2 style="margin:0 0 1rem; font-size:1.15rem;">Step 1: Basic Profile Details</h2>
+      <div class="form-grid">
+        <div class="form-field full">
+          <label for="display_name">Profile Label (optional, no ID numbers)</label>
+          <input type="text" id="display_name" name="display_name" placeholder="e.g., Sunita / CSC Applicant #1" />
+        </div>
+        <div class="form-field">
+          <label for="age">Age (Years) *</label>
+          <input type="number" id="age" name="age" min="0" max="120" placeholder="e.g., 24" />
+        </div>
+        <div class="form-field">
+          <label for="gender">Gender *</label>
+          <select id="gender" name="gender">
+            <option value="">— Select —</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="state">State / Domicile *</label>
+          <select id="state" name="state">
+            <option value="">— Select State —</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="category">Social Category *</label>
+          <select id="category" name="category">
+            <option value="">— Select Category —</option>
+            <option value="General">General (Open)</option>
+            <option value="EWS">EWS</option>
+            <option value="OBC">OBC</option>
+            <option value="SC">SC</option>
+            <option value="ST">ST</option>
+            <option value="SEBC">SEBC</option>
+            <option value="VJNT">VJNT</option>
+            <option value="SBC">SBC</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div data-step-panel="2" class="hidden">
+      <h2 style="margin:0 0 1rem; font-size:1.15rem;">Step 2: Income, Occupation, Education &amp; Disability</h2>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="annual_income">Annual Family Income (₹ INR) *</label>
+          <input type="number" id="annual_income" name="annual_income" min="0" step="1000" placeholder="e.g., 180000" />
+          <small>Gross household income from all sources per year.</small>
+        </div>
+        <div class="form-field">
+          <label for="occupation">Occupation *</label>
+          <select id="occupation" name="occupation">
+            <option value="">— Select Occupation —</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="education">Highest / Current Education *</label>
+          <select id="education" name="education">
+            <option value="">— Select Education —</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="disability_status">Disability Status (PwD) *</label>
+          <select id="disability_status" name="disability_status">
+            <option value="">— Select —</option>
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div data-step-panel="3" class="hidden">
+      <h2 style="margin:0 0 0.35rem; font-size:1.15rem;">Step 3: Optional Scheme-Specific Checks</h2>
+      <p class="soft" style="margin:0 0 1.1rem; font-size:0.86rem;">
+        Leave blank if unsure — our engine will transparently mark those rules as "Information Missing" instead of guessing.
+      </p>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="owns_cultivable_land">Does your family own cultivable land?</label>
+          <select id="owns_cultivable_land" name="owns_cultivable_land">
+            <option value="">— Not Sure / Skip —</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="has_pucca_house">Does your family own a pucca house in India?</label>
+          <select id="has_pucca_house" name="has_pucca_house">
+            <option value="">— Not Sure / Skip —</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="is_income_tax_payer">Is any family member an income tax payer?</label>
+          <select id="is_income_tax_payer" name="is_income_tax_payer">
+            <option value="">— Not Sure / Skip —</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="is_govt_employee">Regular government employee in family?</label>
+          <select id="is_govt_employee" name="is_govt_employee">
+            <option value="">— Not Sure / Skip —</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="is_artisan_trade">Traditional artisan trade (18 Vishwakarma trades)?</label>
+          <select id="is_artisan_trade" name="is_artisan_trade">
+            <option value="">— Not Sure / Skip —</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="cap_admission">College admission via CAP round (Maharashtra)?</label>
+          <select id="cap_admission" name="cap_admission">
+            <option value="">— Not Sure / Skip —</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div class="form-field full">
+          <label for="class12_above_80_pct">Scored above 80th percentile in Class 12 board exam?</label>
+          <select id="class12_above_80_pct" name="class12_above_80_pct">
+            <option value="">— Not Sure / Skip —</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-between mt-3">
+      <div class="flex-row">
+        <button type="button" id="btnBack" class="btn btn-secondary hidden" data-i18n="btn_back">Back</button>
+        <button type="button" id="btnReset" class="btn btn-danger btn-sm" data-i18n="btn_reset_profile">Reset Profile</button>
+      </div>
+      <div class="flex-row">
+        <button type="button" id="btnNext" class="btn btn-primary" data-i18n="btn_save_next">Next Step</button>
+        <button type="submit" id="btnSubmit" class="btn btn-success hidden" data-i18n="btn_submit_profile">Save &amp; Discover Schemes</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/wizard.js') }}"></script>
+{% endblock %}

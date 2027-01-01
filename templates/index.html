@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}YojanaMitra AI — Plain-Language Government Scheme Discovery{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy gsap-reveal">
+      <div class="hero-badge">
+        <span class="hero-dot"></span>
+        <span data-i18n="hero_badge">10 Verified Central &amp; Maharashtra Schemes · Rule-Based Engine</span>
+      </div>
+      <h1 data-i18n="hero_title">Know every government scheme you qualify for — before you queue.</h1>
+      <p class="hero-sub" data-i18n="hero_subtitle">
+        YojanaMitra AI explains eligibility rules in plain English, Hindi, and Marathi, maps your document dependencies, and measures application readiness. Zero Aadhaar or bank numbers collected.
+      </p>
+      <div class="hero-actions">
+        <a href="/profile" class="btn btn-primary" data-i18n="hero_cta_primary">Start Profile Wizard</a>
+        <a href="/schemes" class="btn btn-secondary" data-i18n="hero_cta_secondary">Explore Schemes</a>
+      </div>
+      <div class="trust-row">
+        <span>✅ <span data-i18n="trust_rule_engine">100% Deterministic Rules</span></span>
+        <span>🔒 <span data-i18n="trust_no_aadhaar">No Aadhaar / Bank # Stored</span></span>
+        <span>🏛️ <span data-i18n="trust_official_links">Official .gov.in Sources</span></span>
+      </div>
+    </div>
+
+    <div class="hero-visual gsap-reveal" id="heroVisual">
+      <canvas id="hero3d-canvas" aria-label="Interactive 3D citizen to schemes and documents network"></canvas>
+      <!-- Graceful fallback when WebGL is unavailable or reduced motion is preferred -->
+      <div class="hero-fallback" id="heroFallback">
+        <svg viewBox="0 0 420 320" width="100%" height="100%" role="img" aria-label="Citizen connected to schemes and documents diagram">
+          <defs>
+            <radialGradient id="cg" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ff9933" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#ff9933" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="210" cy="160" r="85" fill="url(#cg)" opacity="0.28"/>
+          <line x1="210" y1="160" x2="88" y2="75" stroke="#ff9933" stroke-width="2" opacity="0.7"/>
+          <line x1="210" y1="160" x2="335" y2="78" stroke="#22c55e" stroke-width="2" opacity="0.7"/>
+          <line x1="210" y1="160" x2="90" y2="245" stroke="#38bdf8" stroke-width="2" opacity="0.7"/>
+          <line x1="210" y1="160" x2="332" y2="242" stroke="#ff9933" stroke-width="2" opacity="0.7"/>
+          <circle cx="210" cy="160" r="40" fill="#102243" stroke="#ff9933" stroke-width="2.5"/>
+          <text x="210" y="156" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">CITIZEN</text>
+          <text x="210" y="172" text-anchor="middle" fill="#ffd7a6" font-size="9">PROFILE</text>
+          <rect x="26" y="48" width="122" height="50" rx="10" fill="#102243" stroke="#ff9933"/>
+          <text x="87" y="70" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">PM-KISAN</text>
+          <text x="87" y="85" text-anchor="middle" fill="#86efac" font-size="9">Eligible Rules</text>
+          <rect x="274" y="52" width="122" height="50" rx="10" fill="#102243" stroke="#22c55e"/>
+          <text x="335" y="74" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">Ladki Bahin</text>
+          <text x="335" y="89" text-anchor="middle" fill="#86efac" font-size="9">₹1,500 / mo</text>
+          <rect x="30" y="218" width="122" height="50" rx="10" fill="#102243" stroke="#38bdf8"/>
+          <text x="91" y="240" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">MahaDBT EBC</text>
+          <text x="91" y="255" text-anchor="middle" fill="#7dd3fc" font-size="9">Fee Waiver</text>
+          <rect x="272" y="216" width="122" height="50" rx="10" fill="#102243" stroke="#ff9933"/>
+          <text x="333" y="238" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">Documents DAG</text>
+          <text x="333" y="253" text-anchor="middle" fill="#fcd34d" font-size="9">Prep Order</text>
+        </svg>
+      </div>
+      <div class="hero-legend">
+        <span><i class="legend-dot" style="background:#ff9933;"></i>Citizen Profile</span>
+        <span><i class="legend-dot" style="background:#22c55e;"></i>Scheme Cards</span>
+        <span><i class="legend-dot" style="background:#38bdf8;"></i>Document Nodes</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- The Problem -->
+<section class="section">
+  <div class="container">
+    <div class="section-head gsap-reveal">
+      <span class="kicker" data-i18n="problem_kicker">The Problem</span>
+      <h2 data-i18n="problem_title">Why millions miss benefits they already qualify for</h2>
+    </div>
+    <div class="grid-3">
+      <article class="glass info-card tilt-card gsap-reveal">
+        <div class="icon-chip">📄</div>
+        <h3 data-i18n="problem_1_title">Dense PDF Guidelines</h3>
+        <p data-i18n="problem_1_desc">Complex GRs and income slabs confuse citizens, students, and busy CSC operators.</p>
+      </article>
+      <article class="glass info-card tilt-card gsap-reveal">
+        <div class="icon-chip green">🧭</div>
+        <h3 data-i18n="problem_2_title">Wrong Document Order</h3>
+        <p data-i18n="problem_2_desc">Applications stall because prerequisite certificates like Domicile or Ration Cards weren't prepared first.</p>
+      </article>
+      <article class="glass info-card tilt-card gsap-reveal">
+        <div class="icon-chip blue">⚠️</div>
+        <h3 data-i18n="problem_3_title">Silent Rejections</h3>
+        <p data-i18n="problem_3_desc">Applicants only learn about an exclusion rule weeks after submitting forms and paying fees.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="section">
+  <div class="container">
+    <div class="section-head gsap-reveal">
+      <span class="kicker" data-i18n="how_kicker">How It Works</span>
+      <h2 data-i18n="how_title">From profile to submission in four clear steps</h2>
+    </div>
+    <div class="grid-4">
+      <article class="glass info-card gsap-reveal">
+        <span class="step-num">1</span>
+        <h3 data-i18n="how_1">Build Profile</h3>
+        <p data-i18n="how_1_d">Answer 8 simple non-sensitive questions (age, state, category, income, occupation, education, disability).</p>
+      </article>
+      <article class="glass info-card gsap-reveal">
+        <span class="step-num">2</span>
+        <h3 data-i18n="how_2">Deterministic Match</h3>
+        <p data-i18n="how_2_d">Our rule engine checks every database rule as Met, Not Met, or Missing Info — never AI guesswork.</p>
+      </article>
+      <article class="glass info-card gsap-reveal">
+        <span class="step-num">3</span>
+        <h3 data-i18n="how_3">Plan Documents</h3>
+        <p data-i18n="how_3_d">See an interactive dependency flow showing exactly which certificate to get first.</p>
+      </article>
+      <article class="glass info-card gsap-reveal">
+        <span class="step-num">4</span>
+        <h3 data-i18n="how_4">Track Readiness</h3>
+        <p data-i18n="how_4_d">Review your readiness score, fix gaps, apply on the official portal, and update your status manually.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="section">
+  <div class="container">
+    <div class="section-head gsap-reveal">
+      <span class="kicker" data-i18n="features_kicker">Platform Highlights</span>
+      <h2 data-i18n="features_title">Built for citizens, students &amp; CSC operators</h2>
+    </div>
+    <div class="grid-3">
+      <a href="/schemes" class="glass info-card tilt-card gsap-reveal">
+        <div class="icon-chip">🔎</div>
+        <h3>Explainable Rule Breakdown</h3>
+        <p>Every rule renders as Met, Not Met, or Missing Info with one-line plain-language explanations and official source dates.</p>
+      </a>
+      <a href="/documents" class="glass info-card tilt-card gsap-reveal">
+        <div class="icon-chip green">🗂️</div>
+        <h3>Document Dependency DAG</h3>
+        <p>Visual prerequisite graph shows Tier 1 → Tier 2 → Tier 3 order so you never make wasted trips to Setu/Tahsildar offices.</p>
+      </a>
+      <a href="/readiness" class="glass info-card tilt-card gsap-reveal">
+        <div class="icon-chip blue">🎯</div>
+        <h3>Application Readiness Score</h3>
+        <p>Animated progress ring combining rule completeness, checked documents, potential issues, and next steps.</p>
+      </a>
+      <a href="/tracker" class="glass info-card tilt-card gsap-reveal">
+        <div class="icon-chip">📌</div>
+        <h3>Manual Application Tracker</h3>
+        <p>Track applications across Preparing, Submitted, Under Review, Approved, and Rejected with an audit history log.</p>
+      </a>
+      <a href="/profile" class="glass info-card tilt-card gsap-reveal">
+        <div class="icon-chip green">🛡️</div>
+        <h3>Zero Sensitive Data</h3>
+        <p>Backend guardrails block Aadhaar, bank account, IFSC, and PAN fields. Only non-sensitive eligibility criteria are saved.</p>
+      </a>
+      <a href="/admin" class="glass info-card tilt-card gsap-reveal">
+        <div class="icon-chip blue">⚙️</div>
+        <h3>Live Admin Rules Manager</h3>
+        <p>Add or edit schemes, eligibility rules, and required documents directly in MySQL with verification flags.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section">
+  <div class="container">
+    <div class="cta-banner gsap-reveal">
+      <h2 data-i18n="cta_title" style="margin:0 0 0.6rem; font-size: clamp(1.5rem, 3vw, 2.2rem);">Check your eligibility in under 2 minutes</h2>
+      <p class="muted" data-i18n="cta_subtitle" style="max-width:60ch; margin:0 auto 1.4rem;">
+        No signup required. Zero sensitive IDs stored. Switch seamlessly between English, Hindi, and Marathi.
+      </p>
+      <div class="flex-row" style="justify-content:center;">
+        <a href="/profile" class="btn btn-primary" data-i18n="hero_cta_primary">Start Profile Wizard</a>
+        <a href="/readiness" class="btn btn-secondary">View Readiness Demo</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script defer src="{{ url_for('static', filename='js/hero3d.js') }}"></script>
+{% endblock %}

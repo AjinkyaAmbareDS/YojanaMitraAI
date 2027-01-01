@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Application Tracker — YojanaMitra AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-bottom: 3rem;">
+  <div class="page-header">
+    <h1 data-i18n="nav_tracker">Application Tracker</h1>
+    <p>Manually update your application status across Preparing, Submitted, Under Review, Approved, and Rejected.</p>
+  </div>
+
+  <div class="flat-panel mb-2">
+    <h2 style="margin:0 0 0.9rem; font-size:1.08rem;">Add or Update Tracked Scheme</h2>
+    <form id="trackerForm" class="form-grid" style="grid-template-columns: 1.5fr 1fr 1.5fr auto; align-items:end;">
+      <div class="form-field">
+        <label for="trackScheme">Scheme</label>
+        <select id="trackScheme" required></select>
+      </div>
+      <div class="form-field">
+        <label for="trackStatus">Status</label>
+        <select id="trackStatus" required>
+          <option value="Preparing">Preparing</option>
+          <option value="Submitted">Submitted</option>
+          <option value="Under Review">Under Review</option>
+          <option value="Approved">Approved</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="trackNote">Note (no Aadhaar / bank #)</label>
+        <input type="text" id="trackNote" placeholder="e.g., Applied at Setu Kendra" />
+      </div>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </form>
+  </div>
+
+  <div id="trackerList"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/pages.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — YojanaMitra AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-bottom: 3rem;">
+  <div class="page-header flex-between">
+    <div>
+      <h1 data-i18n="nav_admin">Admin Panel</h1>
+      <p>Manage schemes, deterministic eligibility rules, official verification flags, and required documents.</p>
+    </div>
+    <button type="button" id="adminLogoutBtn" class="btn btn-secondary btn-sm hidden">Logout</button>
+  </div>
+
+  <!-- Login Card -->
+  <div id="adminLoginCard" class="flat-panel" style="max-width:440px;">
+    <h2 style="margin:0 0 0.5rem; font-size:1.15rem;">Admin Sign In</h2>
+    <p class="soft" style="margin:0 0 1rem; font-size:0.84rem;">
+      Demo default: <code>admin</code> / <code>YojanaAdmin@2027</code> (configurable in <code>.env</code>).
+    </p>
+    <div id="adminLoginErr" class="alert alert-error hidden"></div>
+    <form id="adminLoginForm" class="form-grid" style="grid-template-columns:1fr;">
+      <div class="form-field">
+        <label for="adminUser">Username</label>
+        <input type="text" id="adminUser" required autocomplete="username" />
+      </div>
+      <div class="form-field">
+        <label for="adminPass">Password</label>
+        <input type="password" id="adminPass" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary">Sign In</button>
+    </form>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="adminDashboard" class="hidden">
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-admin-tab="schemes">Schemes</button>
+      <button type="button" class="tab-btn" data-admin-tab="rules">Eligibility Rules</button>
+      <button type="button" class="tab-btn" data-admin-tab="documents">Documents</button>
+    </div>
+
+    <!-- Schemes Tab -->
+    <div id="tab-schemes">
+      <div class="flat-panel mb-2">
+        <h3 style="margin:0 0 0.85rem;">Add New Scheme</h3>
+        <form id="addSchemeForm" class="form-grid">
+          <div class="form-field"><label>Slug *</label><input name="slug" placeholder="e.g., mh-yuva-prashikshan" required /></div>
+          <div class="form-field"><label>Title (EN) *</label><input name="title_en" required /></div>
+          <div class="form-field"><label>Level *</label><select name="level"><option value="state">State</option><option value="central">Central</option></select></div>
+          <div class="form-field"><label>Category *</label><input name="category_tag" placeholder="Education & Scholarship" required /></div>
+          <div class="form-field"><label>Benefit (EN) *</label><input name="benefit_en" required /></div>
+          <div class="form-field"><label>Official Source URL *</label><input type="url" name="source_url" placeholder="https://..." required /></div>
+          <div class="form-field"><label>Last Checked Date</label><input type="date" name="last_checked_date" value="2027-01-01" /></div>
+          <div class="form-field"><label>Verification Status</label>
+            <select name="verification_status">
+              <option value="verified">verified</option>
+              <option value="partial">partial</option>
+              <option value="unverified" selected>unverified</option>
+            </select>
+          </div>
+          <div class="form-field full"><label>Summary (EN) *</label><textarea name="summary_en" required></textarea></div>
+          <div class="form-field full"><button type="submit" class="btn btn-success btn-sm">Add Scheme</button></div>
+        </form>
+      </div>
+      <div class="flat-panel table-wrap">
+        <table id="adminSchemesTable">
+          <thead><tr><th>ID</th><th>Title</th><th>Level</th><th>Source / Checked</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Rules Tab -->
+    <div id="tab-rules" class="hidden">
+      <div class="flat-panel mb-2">
+        <h3 style="margin:0 0 0.85rem;">Add Eligibility Rule</h3>
+        <form id="addRuleForm" class="form-grid">
+          <div class="form-field"><label>Scheme *</label><select name="scheme_id" id="ruleSchemeSelect" required></select></div>
+          <div class="form-field"><label>Rule Code *</label><input name="rule_code" placeholder="e.g., max_income_2l" required /></div>
+          <div class="form-field"><label>Profile Field *</label>
+            <select name="field_name">
+              <option value="age">age</option>
+              <option value="gender">gender</option>
+              <option value="state">state</option>
+              <option value="category">category</option>
+              <option value="annual_income">annual_income</option>
+              <option value="occupation">occupation</option>
+              <option value="education">education</option>
+              <option value="disability_status">disability_status</option>
+              <option value="owns_cultivable_land">owns_cultivable_land</option>
+              <option value="has_pucca_house">has_pucca_house</option>
+              <option value="is_income_tax_payer">is_income_tax_payer</option>
+              <option value="is_govt_employee">is_govt_employee</option>
+              <option value="is_artisan_trade">is_artisan_trade</option>
+              <option value="cap_admission">cap_admission</option>
+              <option value="class12_above_80_pct">class12_above_80_pct</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Operator *</label>
+            <select name="operator">
+              <option value="eq">eq</option><option value="neq">neq</option>
+              <option value="lte">lte</option><option value="gte">gte</option>
+              <option value="between">between</option><option value="in">in</option>
+              <option value="is_true">is_true</option><option value="is_false">is_false</option>
+            </select>
+          </div>
+          <div class="form-field"><label>Rule Value (JSON) *</label><input name="rule_value_json" placeholder='e.g., 250000 or ["SC","ST"] or [18,35]' required /></div>
+          <div class="form-field"><label>Weight</label><input type="number" name="weight" value="20" min="1" max="100" /></div>
+          <div class="form-field full"><label>Plain-Language Explanation (EN) *</label><input name="explanation_en" required /></div>
+          <div class="form-field full"><button type="submit" class="btn btn-success btn-sm">Add Rule</button></div>
+        </form>
+      </div>
+      <div class="flat-panel table-wrap">
+        <table id="adminRulesTable">
+          <thead><tr><th>Scheme</th><th>Field / Op</th><th>Value</th><th>Explanation</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Documents Tab -->
+    <div id="tab-documents" class="hidden">
+      <div class="flat-panel mb-2">
+        <h3 style="margin:0 0 0.85rem;">Add Document to Catalog</h3>
+        <form id="addDocForm" class="form-grid">
+          <div class="form-field"><label>Doc Code *</label><input name="doc_code" placeholder="e.g., non_creamy_layer" required /></div>
+          <div class="form-field"><label>Document Name (EN) *</label><input name="name_en" required /></div>
+          <div class="form-field"><label>Issuing Authority</label><input name="issuing_authority_en" placeholder="Tahsildar / SDO" /></div>
+          <div class="form-field"><label>Estimated Days</label><input type="number" name="estimated_days" value="10" min="1" /></div>
+          <div class="form-field"><label>Prep Tier (1–3)</label><select name="prep_tier"><option value="1">1 — Foundation</option><option value="2">2 — Authority Cert</option><option value="3">3 — Final Proof</option></select></div>
+          <div class="form-field"><label>Depends On (Optional)</label><select name="depends_on_doc_id" id="docDepSelect"><option value="">None</option></select></div>
+          <div class="form-field"><label>Attach to Scheme (Optional)</label><select name="attach_scheme_id" id="docAttachSchemeSelect"><option value="">None</option></select></div>
+          <div class="form-field"><label>Official Portal URL</label><input type="url" name="portal_url" placeholder="https://..." /></div>
+          <div class="form-field full"><label>Description (EN)</label><textarea name="description_en"></textarea></div>
+          <div class="form-field full"><button type="submit" class="btn btn-success btn-sm">Add Document</button></div>
+        </form>
+      </div>
+      <div class="flat-panel table-wrap">
+        <table id="adminDocsTable">
+          <thead><tr><th>ID</th><th>Code</th><th>Name</th><th>Tier / Days</th><th>Authority</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/pages.js') }}"></script>
+{% endblock %}

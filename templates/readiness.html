@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Application Readiness — YojanaMitra AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-bottom: 3rem;">
+  <div class="page-header">
+    <h1 data-i18n="nav_readiness">Application Readiness</h1>
+    <p>Transparent readiness score combining rule completeness, checked documents, potential issues, and next steps.</p>
+  </div>
+
+  <div class="glass mb-2" style="padding:1.5rem;">
+    <div class="flex-between">
+      <div>
+        <span class="kicker">Overall Readiness</span>
+        <h2 style="margin:0 0 0.4rem; font-size:1.45rem;">Your matched schemes readiness snapshot</h2>
+        <p class="muted" style="margin:0; max-width:60ch;">
+          Readiness score weights <strong>55% eligibility rule completeness</strong> and <strong>45% required document readiness</strong>.
+          Update your profile or check off ready documents to raise your score.
+        </p>
+        <div class="flex-row mt-2">
+          <a href="/profile" class="btn btn-primary btn-sm">Complete Profile</a>
+          <a href="/documents" class="btn btn-secondary btn-sm">Update Documents</a>
+        </div>
+      </div>
+      <div class="ring-wrap">
+        <svg width="150" height="150" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="62" stroke="rgba(255,255,255,0.1)" stroke-width="12" fill="none"/>
+          <circle id="overallRingArc" cx="75" cy="75" r="62" stroke="#ff9933" stroke-width="12" fill="none"
+                  stroke-linecap="round" stroke-dasharray="389.56" stroke-dashoffset="389.56"/>
+        </svg>
+        <div class="ring-label">
+          <strong id="overallRingVal">0%</strong>
+          <span>Avg Score</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="readinessList"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/pages.js') }}"></script>
+{% endblock %}

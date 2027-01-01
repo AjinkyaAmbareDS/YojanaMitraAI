@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Discover Schemes — YojanaMitra AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-bottom: 3rem;">
+  <div class="page-header flex-between">
+    <div>
+      <h1 data-i18n="nav_schemes">Discover Schemes</h1>
+      <p>Matched deterministically from database rules. Click any scheme for a rule-by-rule plain-language explanation.</p>
+    </div>
+    <a href="/profile" class="btn btn-secondary btn-sm">Edit Profile</a>
+  </div>
+
+  <div id="noProfileNotice" class="alert alert-info hidden">
+    No profile saved yet — showing all 10 official schemes with rules marked as <strong>Information Missing</strong>.
+    <a href="/profile" style="text-decoration:underline; font-weight:700; margin-left:6px;">Start Profile Wizard →</a>
+  </div>
+
+  <div class="stat-strip" id="schemeStats">
+    <div class="stat-tile"><strong id="statTotal">—</strong><span>Total Schemes</span></div>
+    <div class="stat-tile"><strong id="statElig" style="color:var(--green-bright);">—</strong><span>Eligible</span></div>
+    <div class="stat-tile"><strong id="statPot" style="color:var(--amber);">—</strong><span>Info Missing / Verify</span></div>
+    <div class="stat-tile"><strong id="statNot" style="color:var(--danger);">—</strong><span>Not Eligible</span></div>
+  </div>
+
+  <div class="glass filter-bar">
+    <input type="text" id="filterQ" placeholder="Search scheme, ministry, or keyword..." aria-label="Search schemes" />
+    <select id="filterLevel" aria-label="Filter by government level">
+      <option value="">All Levels (Central + State)</option>
+      <option value="central">Central Schemes</option>
+      <option value="state">Maharashtra State Schemes</option>
+    </select>
+    <select id="filterCategory" aria-label="Filter by category">
+      <option value="">All Categories</option>
+    </select>
+    <select id="filterEligibility" aria-label="Filter by eligibility">
+      <option value="">All Eligibility Status</option>
+      <option value="eligible">Eligible</option>
+      <option value="potentially_eligible">Info Missing / Verify</option>
+      <option value="not_eligible">Not Eligible</option>
+    </select>
+  </div>
+
+  <div id="schemesGrid" class="scheme-grid"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/pages.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Document Planner — YojanaMitra AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-bottom: 3rem;">
+  <div class="page-header flex-between">
+    <div>
+      <h1 data-i18n="nav_documents">Document Planner</h1>
+      <p>Checklist per scheme plus visual dependency flow showing which prerequisite document to prepare first.</p>
+    </div>
+    <div style="min-width:260px;">
+      <select id="docSchemeSelect" aria-label="Choose scheme">
+        <option value="">All Documents (Master Dependency Flow)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="privacy-callout">
+    <span>🛡️</span>
+    <span>Check off document readiness status only (Not Started / In Progress / Ready). <strong>Do not upload or enter document numbers.</strong></span>
+  </div>
+
+  <div class="stat-strip">
+    <div class="stat-tile"><strong id="docTotal">—</strong><span>Total Documents</span></div>
+    <div class="stat-tile"><strong id="docReady" style="color:var(--green-bright);">—</strong><span>Marked Ready</span></div>
+    <div class="stat-tile"><strong id="docPending" style="color:var(--amber);">—</strong><span>Remaining</span></div>
+    <div class="stat-tile"><strong id="docDays" style="color:var(--chakra);">—</strong><span>Est. Days Left</span></div>
+  </div>
+
+  <section class="glass mb-2" style="padding:1.25rem;">
+    <div class="flex-between mb-1">
+      <h2 style="margin:0; font-size:1.1rem;">Visual Dependency Flow (Prepare Left → Right)</h2>
+      <span class="soft" style="font-size:0.78rem;">Tier 1 (Foundation) → Tier 2 (Authority Certificates) → Tier 3 (Application Proofs)</span>
+    </div>
+    <div class="dag-canvas" id="dagContainer"></div>
+  </section>
+
+  <section class="glass" style="padding:1.25rem;">
+    <h2 style="margin:0 0 0.85rem; font-size:1.1rem;">Interactive Preparation Checklist</h2>
+    <div id="docChecklist"></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/pages.js') }}"></script>
+{% endblock %}

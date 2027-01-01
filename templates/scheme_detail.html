@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Explainable Eligibility — YojanaMitra AI{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-bottom: 3rem;" data-scheme-id="{{ scheme_id }}">
+  <div class="page-header">
+    <a href="/schemes" class="soft" style="font-size:0.86rem;">← Back to Scheme Discovery</a>
+    <h1 id="detailTitle" class="mt-1">Loading scheme...</h1>
+    <p id="detailMinistry"></p>
+  </div>
+
+  <div id="detailContent" class="hidden">
+    <div class="glass" style="padding:1.4rem; margin-bottom:1.25rem;">
+      <div class="flex-between">
+        <div style="flex:1; min-width:260px;">
+          <div class="scheme-meta mb-1" id="detailBadges"></div>
+          <p id="detailSummary" class="muted" style="margin:0.4rem 0 0.8rem;"></p>
+          <div class="scheme-benefit" id="detailBenefit" style="display:inline-block;"></div>
+          <div class="mt-2" style="font-size:0.82rem;" id="detailSourceRow"></div>
+          <div id="detailVerifNote" class="alert alert-info mt-2 hidden" style="margin-bottom:0;"></div>
+        </div>
+        <div class="ring-wrap" id="detailRingWrap">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="62" stroke="rgba(255,255,255,0.1)" stroke-width="12" fill="none"/>
+            <circle id="detailRingArc" cx="75" cy="75" r="62" stroke="#22c55e" stroke-width="12" fill="none"
+                    stroke-linecap="round" stroke-dasharray="389.56" stroke-dashoffset="389.56"/>
+          </svg>
+          <div class="ring-label">
+            <strong id="detailReadinessVal">0%</strong>
+            <span>Readiness</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex-row mt-2">
+        <a id="detailApplyLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Official Application Portal ↗</a>
+        <a id="detailDocsLink" href="/documents" class="btn btn-secondary btn-sm">Open Document Planner</a>
+        <button type="button" id="btnTrackScheme" class="btn btn-success btn-sm">Track as Preparing</button>
+      </div>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+      <section class="glass" style="padding:1.35rem;">
+        <h2 style="margin:0 0 0.25rem; font-size:1.15rem;">Explainable Eligibility Rules</h2>
+        <p class="soft" style="margin:0 0 1rem; font-size:0.82rem;">Every rule is evaluated directly from the database against your profile.</p>
+        <div id="detailRules"></div>
+      </section>
+
+      <section class="glass" style="padding:1.35rem;">
+        <h2 style="margin:0 0 0.25rem; font-size:1.15rem;">Required Documents &amp; Next Steps</h2>
+        <p class="soft" style="margin:0 0 1rem; font-size:0.82rem;">Ordered by prerequisite chain (prepare Tier 1 documents first).</p>
+        <div id="detailDocsPreview"></div>
+        <h3 style="margin:1.2rem 0 0.5rem; font-size:0.98rem;">Next Steps</h3>
+        <div id="detailNextSteps"></div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/pages.js') }}"></script>
+{% endblock %}
