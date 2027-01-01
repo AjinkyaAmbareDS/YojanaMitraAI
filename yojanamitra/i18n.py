@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from config import Config
 
-_I18N_DIR = Path(__file__).resolve().parent.parent / "static" / "i18n"
+_I18N_DIR = Path(__file__).resolve().parent.parent / "public" / "i18n"
 _CACHE = {}
 
 

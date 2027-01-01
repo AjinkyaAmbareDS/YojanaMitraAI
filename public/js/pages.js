@@ -15,8 +15,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const eligSel = document.getElementById('filterEligibility');
 
     async function loadCategories() {
-      const meta = await fetch('/api/meta').then((r) => r.json());
-      (meta.categories || []).forEach((c) => {
+      const result = await YM.apiFetch('/api/meta');
+      if (!result.ok) return;
+      (result.data.categories || []).forEach((c) => {
         const opt = document.createElement('option');
         opt.value = c;
         opt.textContent = c;
@@ -32,7 +33,12 @@ document.addEventListener('DOMContentLoaded', () => {
         category: catSel.value,
         eligibility: eligSel.value,
       });
-      const res = await fetch(`/api/schemes?${params}`).then((r) => r.json());
+      const result = await YM.apiFetch(`/api/schemes?${params}`);
+      if (!result.ok) {
+        grid.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;">${esc(result.error)}</div>`;
+        return;
+      }
+      const res = result.data;
       document.getElementById('noProfileNotice').classList.toggle('hidden', res.has_profile);
       document.getElementById('statTotal').textContent = res.summary.total;
       document.getElementById('statElig').textContent = res.summary.eligible;
@@ -83,11 +89,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const schemeId = detailHost.dataset.schemeId;
 
     async function loadDetail() {
-      const res = await fetch(`/api/schemes/${schemeId}?lang=${YM.getLang()}`).then((r) => r.json());
-      if (!res.ok) {
-        document.getElementById('detailTitle').textContent = 'Scheme not found';
+      const result = await YM.apiFetch(`/api/schemes/${schemeId}?lang=${YM.getLang()}`);
+      if (!result.ok) {
+        document.getElementById('detailTitle').textContent = result.status === 404 ? 'Scheme not found' : 'Could not load scheme';
+        document.getElementById('detailMinistry').textContent = result.error || '';
         return;
       }
+      const res = result.data;
       const s = res.scheme;
       const rd = res.readiness;
       document.getElementById('detailTitle').textContent = s.title;
@@ -160,14 +168,13 @@ document.addEventListener('DOMContentLoaded', () => {
         trackBtn.textContent = `Tracked: ${res.application.status}`;
       }
       trackBtn.onclick = async () => {
-        const tr = await fetch('/api/applications', {
+        const tr = await YM.apiFetch('/api/applications', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ scheme_id: Number(schemeId), status: 'Preparing', reference_note: 'Added from scheme details' }),
         });
-        const td = await tr.json();
-        if (!tr.ok) return YM.toast(td.error || 'Save your profile first.');
-        trackBtn.textContent = `Tracked: ${td.application.status}`;
+        if (!tr.ok) return YM.toast(tr.error || 'Save your profile first.');
+        trackBtn.textContent = `Tracked: ${tr.data.application.status}`;
         YM.toast('Added to your Application Tracker!');
       };
     }
@@ -269,7 +276,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const sid = sel.value;
       const qs = new URLSearchParams({ lang: YM.getLang() });
       if (sid) qs.set('scheme_id', sid);
-      const res = await fetch(`/api/documents/plan?${qs}`).then((r) => r.json());
+      const result = await YM.apiFetch(`/api/documents/plan?${qs}`);
+      if (!result.ok) {
+        document.getElementById('dagContainer').innerHTML = `<div class="alert alert-error">${esc(result.error)}</div>`;
+        document.getElementById('docChecklist').innerHTML = '';
+        return;
+      }
+      const res = result.data;
 
       if (sel.options.length <= 1) {
         (res.schemes || []).forEach((s) => {
@@ -318,14 +331,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       list.querySelectorAll('.doc-status-sel').forEach((dropdown) => {
         dropdown.addEventListener('change', async () => {
-          const r = await fetch('/api/documents/status', {
+          const result = await YM.apiFetch('/api/documents/status', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ document_id: Number(dropdown.dataset.docId), status: dropdown.value }),
           });
-          const data = await r.json();
-          if (!r.ok) {
-            YM.toast(data.error || 'Please save your profile first!');
+          if (!result.ok) {
+            YM.toast(result.error || 'Please save your profile first!');
             return;
           }
           YM.toast('Document readiness updated!');
@@ -335,14 +347,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (urlScheme) {
-      fetch(`/api/documents/plan?lang=${YM.getLang()}`).then((r) => r.json()).then((res) => {
-        (res.schemes || []).forEach((s) => {
-          const opt = document.createElement('option');
-          opt.value = s.id;
-          opt.textContent = s.title_en;
-          sel.appendChild(opt);
-        });
-        sel.value = urlScheme;
+      YM.apiFetch(`/api/documents/plan?lang=${YM.getLang()}`).then((result) => {
+        if (result.ok) {
+          (result.data.schemes || []).forEach((s) => {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.title_en;
+            sel.appendChild(opt);
+          });
+          sel.value = urlScheme;
+        }
         loadDocs();
       });
     } else {
@@ -355,7 +369,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---------- 4. APPLICATION READINESS ----------
   if (document.getElementById('readinessList')) {
     async function loadReadiness() {
-      const res = await fetch(`/api/readiness?lang=${YM.getLang()}`).then((r) => r.json());
+      const result = await YM.apiFetch(`/api/readiness?lang=${YM.getLang()}`);
+      if (!result.ok) {
+        document.getElementById('readinessList').innerHTML = `<div class="alert alert-error">${esc(result.error)}</div>`;
+        return;
+      }
+      const res = result.data;
       YM.animateRing(
         document.getElementById('overallRingArc'),
         document.getElementById('overallRingVal'),
@@ -424,10 +443,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const list = document.getElementById('trackerList');
 
     async function loadTracker() {
-      const [sRes, aRes] = await Promise.all([
-        fetch(`/api/schemes?lang=${YM.getLang()}`).then((r) => r.json()),
-        fetch(`/api/applications?lang=${YM.getLang()}`).then((r) => r.json()),
+      const [sResult, aResult] = await Promise.all([
+        YM.apiFetch(`/api/schemes?lang=${YM.getLang()}`),
+        YM.apiFetch(`/api/applications?lang=${YM.getLang()}`),
       ]);
+      if (!sResult.ok || !aResult.ok) {
+        list.innerHTML = `<div class="alert alert-error">${esc(!aResult.ok ? aResult.error : sResult.error)}</div>`;
+        return;
+      }
+      const sRes = sResult.data;
+      const aRes = aResult.data;
       if (!schemeSel.options.length) {
         (sRes.schemes || []).forEach((s) => {
           const opt = document.createElement('option');
@@ -475,7 +500,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       list.querySelectorAll('[data-del-app]').forEach((b) => {
         b.addEventListener('click', async () => {
-          await fetch(`/api/applications/${b.dataset.delApp}`, { method: 'DELETE' });
+          const del = await YM.apiFetch(`/api/applications/${b.dataset.delApp}`, { method: 'DELETE' });
+          if (!del.ok) return YM.toast(del.error || 'Could not remove application.');
           YM.toast('Removed from tracker.');
           loadTracker();
         });
@@ -484,7 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('trackerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const r = await fetch('/api/applications', {
+      const result = await YM.apiFetch('/api/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -493,8 +519,7 @@ document.addEventListener('DOMContentLoaded', () => {
           reference_note: document.getElementById('trackNote').value.trim(),
         }),
       });
-      const data = await r.json();
-      if (!r.ok) return YM.toast(data.error || 'Could not update application.');
+      if (!result.ok) return YM.toast(result.error || 'Could not update application.');
       document.getElementById('trackNote').value = '';
       YM.toast('Application status saved!');
       loadTracker();
@@ -511,8 +536,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const loginErr = document.getElementById('adminLoginErr');
 
     async function loadAdminCatalog() {
-      const res = await fetch('/api/admin/catalog').then((r) => r.json());
-      if (!res.ok) return;
+      const result = await YM.apiFetch('/api/admin/catalog');
+      if (!result.ok) {
+        YM.toast(result.error || 'Could not load admin catalog.');
+        return;
+      }
+      const res = result.data;
 
       const sBody = document.querySelector('#adminSchemesTable tbody');
       sBody.innerHTML = res.schemes.map((s) => `
@@ -530,11 +559,12 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', async () => {
           const order = ['verified', 'partial', 'unverified'];
           const next = order[(order.indexOf(btn.dataset.cur) + 1) % order.length];
-          await fetch(`/api/admin/schemes/${btn.dataset.toggleVerif}`, {
+          const upd = await YM.apiFetch(`/api/admin/schemes/${btn.dataset.toggleVerif}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ verification_status: next }),
           });
+          if (!upd.ok) return YM.toast(upd.error || 'Update failed.');
           YM.toast(`Verification updated → ${next}`);
           loadAdminCatalog();
         });
@@ -563,7 +593,8 @@ document.addEventListener('DOMContentLoaded', () => {
       `).join('');
       rBody.querySelectorAll('[data-del-rule]').forEach((btn) => {
         btn.addEventListener('click', async () => {
-          await fetch(`/api/admin/rules/${btn.dataset.delRule}`, { method: 'DELETE' });
+          const del = await YM.apiFetch(`/api/admin/rules/${btn.dataset.delRule}`, { method: 'DELETE' });
+          if (!del.ok) return YM.toast(del.error || 'Delete failed.');
           YM.toast('Rule deleted.');
           loadAdminCatalog();
         });
@@ -587,7 +618,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function checkAuth() {
-      const me = await fetch('/api/admin/me').then((r) => r.json());
+      const result = await YM.apiFetch('/api/admin/me');
+      if (!result.ok) {
+        loginErr.textContent = result.error || 'Could not verify server status.';
+        loginErr.classList.remove('hidden');
+        return;
+      }
+      const me = result.data;
       loginCard.classList.toggle('hidden', me.authenticated);
       dashboard.classList.toggle('hidden', !me.authenticated);
       logoutBtn.classList.toggle('hidden', !me.authenticated);
@@ -597,7 +634,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       loginErr.classList.add('hidden');
-      const r = await fetch('/api/admin/login', {
+      const result = await YM.apiFetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -605,9 +642,8 @@ document.addEventListener('DOMContentLoaded', () => {
           password: document.getElementById('adminPass').value,
         }),
       });
-      const data = await r.json();
-      if (!r.ok) {
-        loginErr.textContent = data.error || 'Login failed.';
+      if (!result.ok) {
+        loginErr.textContent = result.error || 'Login failed.';
         loginErr.classList.remove('hidden');
         return;
       }
@@ -615,7 +651,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     logoutBtn.addEventListener('click', async () => {
-      await fetch('/api/admin/logout', { method: 'POST' });
+      await YM.apiFetch('/api/admin/logout', { method: 'POST' });
       checkAuth();
     });
 
@@ -631,13 +667,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('addSchemeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(e.target).entries());
-      const r = await fetch('/api/admin/schemes', {
+      const result = await YM.apiFetch('/api/admin/schemes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(fd),
       });
-      const data = await r.json();
-      if (!r.ok) return YM.toast(data.error || 'Could not add scheme.');
+      if (!result.ok) return YM.toast(result.error || 'Could not add scheme.');
       e.target.reset();
       YM.toast('New scheme added!');
       loadAdminCatalog();
@@ -648,13 +683,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const fd = Object.fromEntries(new FormData(e.target).entries());
       fd.scheme_id = Number(fd.scheme_id);
       fd.weight = Number(fd.weight || 20);
-      const r = await fetch('/api/admin/rules', {
+      const result = await YM.apiFetch('/api/admin/rules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(fd),
       });
-      const data = await r.json();
-      if (!r.ok) return YM.toast(data.error || 'Could not add rule.');
+      if (!result.ok) return YM.toast(result.error || 'Could not add rule.');
       e.target.reset();
       YM.toast('Eligibility rule added!');
       loadAdminCatalog();
@@ -667,13 +701,12 @@ document.addEventListener('DOMContentLoaded', () => {
       fd.prep_tier = Number(fd.prep_tier || 1);
       if (!fd.depends_on_doc_id) delete fd.depends_on_doc_id;
       if (!fd.attach_scheme_id) delete fd.attach_scheme_id;
-      const r = await fetch('/api/admin/documents', {
+      const result = await YM.apiFetch('/api/admin/documents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(fd),
       });
-      const data = await r.json();
-      if (!r.ok) return YM.toast(data.error || 'Could not add document.');
+      if (!result.ok) return YM.toast(result.error || 'Could not add document.');
       e.target.reset();
       YM.toast('Document added!');
       loadAdminCatalog();

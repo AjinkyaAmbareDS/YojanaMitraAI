@@ -6,10 +6,13 @@ from datetime import date
 from flask import Blueprint, jsonify, request, session
 from werkzeug.security import check_password_hash
 
-from app.db import fetch_all, fetch_one, execute, check_health
-from app.eligibility_engine import evaluate_scheme
-from app.readiness_engine import build_dependency_plan, compute_readiness
-from app.validators import (
+from yojanamitra.db import (
+    fetch_all, fetch_one, execute, check_health,
+    DatabaseConfigError, DatabaseUnavailableError,
+)
+from yojanamitra.eligibility_engine import evaluate_scheme
+from yojanamitra.readiness_engine import build_dependency_plan, compute_readiness
+from yojanamitra.validators import (
     sanitize_profile_payload,
     check_no_sensitive_data,
     ALLOWED_APP_STATUSES,
@@ -17,7 +20,7 @@ from app.validators import (
     OCCUPATIONS,
     EDUCATION_LEVELS,
 )
-from app.i18n import normalize_lang
+from yojanamitra.i18n import normalize_lang
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -82,9 +85,18 @@ def health():
 @api_bp.get("/meta")
 def meta():
     lang = _current_lang()
-    cats = [r["category_tag"] for r in fetch_all("SELECT DISTINCT category_tag FROM schemes WHERE is_active = 1 ORDER BY category_tag")]
+    cats = []
+    db_connected = True
+    warning = None
+    try:
+        cats = [r["category_tag"] for r in fetch_all("SELECT DISTINCT category_tag FROM schemes WHERE is_active = 1 ORDER BY category_tag")]
+    except (DatabaseConfigError, DatabaseUnavailableError) as exc:
+        db_connected = False
+        warning = str(exc)
     return jsonify({
         "ok": True,
+        "db_connected": db_connected,
+        "warning": warning,
         "lang": lang,
         "disclaimer": DISCLAIMER[lang],
         "states": INDIAN_STATES,
@@ -112,6 +124,13 @@ def set_lang():
 def get_profile():
     profile = _get_active_profile()
     return jsonify({"ok": True, "profile": profile})
+
+
+def _safe_int(val):
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        return None
 
 
 @api_bp.post("/profile")
@@ -309,7 +328,9 @@ def update_document_status():
     if not profile:
         return jsonify({"ok": False, "error": "Please save your profile first before tracking documents."}), 400
 
-    doc_id = payload.get("document_id")
+    doc_id = _safe_int(payload.get("document_id"))
+    if doc_id is None:
+        return jsonify({"ok": False, "error": "A valid document_id is required."}), 400
     status = payload.get("status")
     if status not in ("not_started", "in_progress", "ready"):
         return jsonify({"ok": False, "error": "Invalid document status."}), 400
@@ -412,7 +433,9 @@ def upsert_application():
     if not profile:
         return jsonify({"ok": False, "error": "Please save your profile first to track applications."}), 400
 
-    scheme_id = payload.get("scheme_id")
+    scheme_id = _safe_int(payload.get("scheme_id"))
+    if scheme_id is None:
+        return jsonify({"ok": False, "error": "A valid scheme_id is required."}), 400
     new_status = payload.get("status", "Preparing")
     note = str(payload.get("reference_note") or "").strip()[:255]
 

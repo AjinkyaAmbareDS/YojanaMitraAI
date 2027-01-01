@@ -26,7 +26,7 @@ window.YM = (() => {
 
   async function loadTranslations(lang) {
     try {
-      const res = await fetch(`/static/i18n/${lang}.json`);
+      const res = await fetch(`/i18n/${lang}.json`);
       if (res.ok) dict = await res.json();
     } catch (_) {
       dict = {};
@@ -46,13 +46,66 @@ window.YM = (() => {
     return dict[key] || fallback || key;
   }
 
+  async function apiFetch(url, options = {}) {
+    let res;
+    try {
+      res = await fetch(url, options);
+    } catch (_) {
+      return {
+        ok: false,
+        status: 0,
+        data: null,
+        error: 'Network error: could not reach the server. Please check your connection and try again.',
+      };
+    }
+
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    let data = null;
+    if (contentType.includes('application/json')) {
+      try {
+        data = await res.json();
+      } catch (_) {
+        data = null;
+      }
+    }
+
+    if (!data) {
+      let rawText = '';
+      try {
+        rawText = (await res.text()).trim();
+      } catch (_) {
+        rawText = '';
+      }
+      const preview = rawText ? rawText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140) : '';
+      return {
+        ok: false,
+        status: res.status,
+        data: null,
+        error: preview
+          ? `Server error (HTTP ${res.status}): ${preview}`
+          : `Server returned an unexpected non-JSON response (HTTP ${res.status}). Check /api/health.`,
+      };
+    }
+
+    if (!res.ok || data.ok === false) {
+      return {
+        ok: false,
+        status: res.status,
+        data,
+        error: data.error || `Request failed (HTTP ${res.status}).`,
+      };
+    }
+
+    return { ok: true, status: res.status, data, error: null };
+  }
+
   async function setLanguage(lang) {
     currentLang = lang;
-    await fetch('/api/lang', {
+    await apiFetch('/api/lang', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ lang }),
-    }).catch(() => {});
+    });
     await loadTranslations(lang);
     document.dispatchEvent(new CustomEvent('ym:lang-changed', { detail: { lang } }));
     toast(lang === 'hi' ? 'भाषा बदली गई: हिन्दी' : lang === 'mr' ? 'भाषा बदलली: मराठी' : 'Language set to English');
@@ -173,5 +226,5 @@ window.YM = (() => {
     initScrollAnimations();
   });
 
-  return { toast, escapeHtml, t, getLang, setLanguage, animateRing, bindTiltCards, statusBadge, prefersReduced };
+  return { toast, escapeHtml, t, getLang, setLanguage, apiFetch, animateRing, bindTiltCards, statusBadge, prefersReduced };
 })();

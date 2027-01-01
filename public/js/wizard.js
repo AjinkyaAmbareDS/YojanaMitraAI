@@ -88,16 +88,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Load metadata options + existing profile
-  try {
-    const meta = await fetch('/api/meta').then((r) => r.json());
-    fillSelect('state', meta.states || []);
-    fillSelect('occupation', meta.occupations || []);
-    fillSelect('education', meta.education_levels || []);
-    const profRes = await fetch('/api/profile').then((r) => r.json());
-    if (profRes.profile) fillForm(profRes.profile);
-  } catch (err) {
-    showErr('Could not load form metadata. Please check server status.');
+  // Load metadata options + existing profile (safe JSON parsing + clear server messages)
+  const metaRes = await YM.apiFetch('/api/meta');
+  if (metaRes.ok) {
+    fillSelect('state', metaRes.data.states || []);
+    fillSelect('occupation', metaRes.data.occupations || []);
+    fillSelect('education', metaRes.data.education_levels || []);
+    if (metaRes.data.db_connected === false && metaRes.data.warning) {
+      showErr(`Database warning: ${metaRes.data.warning}`);
+    }
+  } else {
+    showErr(metaRes.error || 'Could not load form metadata. Please check /api/health.');
+  }
+
+  const profRes = await YM.apiFetch('/api/profile');
+  if (profRes.ok && profRes.data && profRes.data.profile) {
+    fillForm(profRes.data.profile);
+  } else if (!profRes.ok && (!metaRes.ok || metaRes.data.db_connected !== false)) {
+    showErr(profRes.error || 'Could not load saved profile.');
   }
 
   document.querySelectorAll('[data-preset]').forEach((btn) => {
@@ -127,7 +135,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   btnReset.addEventListener('click', async () => {
-    await fetch('/api/profile', { method: 'DELETE' });
+    const res = await YM.apiFetch('/api/profile', { method: 'DELETE' });
+    if (!res.ok) return showErr(res.error || 'Could not clear profile.');
     form.reset();
     step = 1;
     renderStep();
@@ -143,14 +152,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (el.name) payload[el.name] = el.value;
     });
 
-    const res = await fetch('/api/profile', {
+    btnSubmit.disabled = true;
+    const result = await YM.apiFetch('/api/profile', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      return showErr(data.error || 'Could not save profile.');
+    btnSubmit.disabled = false;
+
+    if (!result.ok) {
+      return showErr(result.error || 'Could not save profile.');
     }
     YM.toast('Profile saved! Loading matched schemes...');
     setTimeout(() => { window.location.href = '/schemes'; }, 450);

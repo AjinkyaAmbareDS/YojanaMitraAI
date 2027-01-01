@@ -131,5 +131,5 @@ INSERT INTO scheme_documents (scheme_id, document_id, is_required, sort_order, n
 INSERT INTO scheme_documents (scheme_id, document_id, is_required, sort_order, note_en, note_hi, note_mr) VALUES (10, 16, 1, 5, 'Destitute / widow / illness / vulnerability supporting proof.', 'Destitute / widow / illness / vulnerability supporting proof.', 'Destitute / widow / illness / vulnerability supporting proof.');
 INSERT INTO scheme_documents (scheme_id, document_id, is_required, sort_order, note_en, note_hi, note_mr) VALUES (10, 5, 1, 6, 'Active bank account for monthly DBT pension.', 'Active bank account for monthly DBT pension.', 'Active bank account for monthly DBT pension.');
 
--- 5. Default Hackathon Admin User (change password in production!)
-INSERT INTO admin_users (username, password_hash, role) VALUES ('admin', 'scrypt:32768:8:1$w7YCzmj0WjdGJfWt$6de112a57968dddad9d7648182cc113204d7e8c470c7cc1b35a3ba30aa253887e12272214c17ddf19b30d8a37e8ad35f33e94a19710bfccac2a47aadf58fe0f0', 'admin');
+-- 5. Admin User: set ADMIN_USERNAME & ADMIN_PASSWORD env vars and re-run build_seed_sql.py
+-- to generate an INSERT statement with a salted password hash.

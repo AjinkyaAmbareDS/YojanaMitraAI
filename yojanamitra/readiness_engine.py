@@ -1,6 +1,6 @@
 """Document dependency planner (DAG topological ordering) and Application Readiness engine."""
 from collections import defaultdict, deque
-from app.i18n import normalize_lang, pick_localized
+from yojanamitra.i18n import normalize_lang, pick_localized
 
 FIELD_LABELS = {
     "age": {"en": "Age", "hi": "आयु", "mr": "वय"},

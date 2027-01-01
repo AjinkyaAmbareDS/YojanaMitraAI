@@ -5,7 +5,7 @@ database. AI never guesses or overrides eligibility decisions. Final eligibility
 is always decided by the concerned government department.
 """
 import json
-from app.i18n import normalize_lang, pick_localized
+from yojanamitra.i18n import normalize_lang, pick_localized
 
 
 def _is_missing(val) -> bool:

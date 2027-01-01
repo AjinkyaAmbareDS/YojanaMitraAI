@@ -3,6 +3,7 @@
 Run: python database/build_seed_sql.py
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -102,13 +103,23 @@ def main():
     lines.extend(rule_lines)
     lines.extend(sd_lines)
 
-    admin_hash = generate_password_hash("YojanaAdmin@2027")
-    lines.extend([
-        "",
-        "-- 5. Default Hackathon Admin User (change password in production!)",
-        f"INSERT INTO admin_users (username, password_hash, role) VALUES ('admin', {sql_str(admin_hash)}, 'admin');",
-        "",
-    ])
+    admin_user = os.getenv("ADMIN_USERNAME", "admin")
+    admin_pass = os.getenv("ADMIN_PASSWORD")
+    if admin_pass:
+        admin_hash = generate_password_hash(admin_pass)
+        lines.extend([
+            "",
+            "-- 5. Initial Admin User (generated from ADMIN_USERNAME / ADMIN_PASSWORD env vars)",
+            f"INSERT INTO admin_users (username, password_hash, role) VALUES ({sql_str(admin_user)}, {sql_str(admin_hash)}, 'admin');",
+            "",
+        ])
+    else:
+        lines.extend([
+            "",
+            "-- 5. Admin User: set ADMIN_USERNAME & ADMIN_PASSWORD env vars and re-run build_seed_sql.py",
+            "-- to generate an INSERT statement with a salted password hash.",
+            "",
+        ])
 
     out_path = ROOT / "database" / "seed.sql"
     out_path.write_text("\n".join(lines), encoding="utf-8")

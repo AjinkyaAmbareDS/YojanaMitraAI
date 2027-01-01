@@ -1,11 +1,14 @@
 """Database layer for YojanaMitra AI.
 
-Primary backend: MySQL 8.0 via PyMySQL (utf8mb4).
-Opt-in dev/test backend: SQLite3 (when DB_BACKEND=sqlite) seeded from the exact
-same canonical seed_data.py so automated tests work even without a MySQL server.
+Primary backend: Hosted MySQL 8.0 via PyMySQL (utf8mb4) with TLS/SSL support.
+All credentials are read strictly from environment variables (no localhost defaults).
+Opt-in SQLite3 backend is available ONLY for local offline dev/tests and is
+explicitly blocked on Vercel so the app never writes to local files in production.
 """
 import json
+import os
 import sqlite3
+import ssl
 from pathlib import Path
 from contextlib import contextmanager
 from werkzeug.security import generate_password_hash
@@ -17,11 +20,89 @@ try:
     import pymysql.cursors
     HAS_PYMYSQL = True
 except ImportError:
+    pymysql = None
     HAS_PYMYSQL = False
+
+try:
+    import certifi
+    HAS_CERTIFI = True
+except ImportError:
+    certifi = None
+    HAS_CERTIFI = False
+
+
+class DatabaseConfigError(RuntimeError):
+    """Raised when required database configuration is missing or invalid."""
+
+    def __init__(self, message: str, error_code: str = "db_config_error"):
+        super().__init__(message)
+        self.error_code = error_code
+
+
+class DatabaseUnavailableError(RuntimeError):
+    """Raised when the database cannot be reached or rejects a query."""
+
+    def __init__(self, message: str, error_code: str = "db_unavailable"):
+        super().__init__(message)
+        self.error_code = error_code
 
 
 def get_backend() -> str:
-    return Config.DB_BACKEND
+    return (os.getenv("DB_BACKEND") or Config.DB_BACKEND or "mysql").strip().lower()
+
+
+def _missing_mysql_vars() -> list[str]:
+    required = {
+        "MYSQL_HOST": Config.MYSQL_HOST,
+        "MYSQL_USER": Config.MYSQL_USER,
+        "MYSQL_PASSWORD": Config.MYSQL_PASSWORD,
+        "MYSQL_DATABASE": Config.MYSQL_DATABASE,
+    }
+    return [name for name, val in required.items() if not val]
+
+
+def _build_ssl_context():
+    """Build an SSL context in memory (works for file path or PEM text env var)."""
+    ca = Config.MYSQL_SSL_CA
+    if ca:
+        ca_stripped = ca.strip()
+        # Allow pasting PEM certificate contents directly into a Vercel env var (no file write!)
+        if "BEGIN CERTIFICATE" in ca_stripped:
+            pem = ca_stripped.replace("\\n", "\n")
+            return ssl.create_default_context(cadata=pem)
+        ca_path = Path(ca_stripped)
+        if ca_path.is_file():
+            return ssl.create_default_context(cafile=str(ca_path))
+        raise DatabaseConfigError(
+            "MYSQL_SSL_CA is set, but is neither a valid file path nor a PEM certificate.",
+            error_code="invalid_ssl_ca",
+        )
+    if Config.MYSQL_SSL:
+        if HAS_CERTIFI:
+            return ssl.create_default_context(cafile=certifi.where())
+        return ssl.create_default_context()
+    return None
+
+
+def _classify_mysql_error(exc: Exception) -> tuple[str, str]:
+    """Map PyMySQL exceptions to safe, secret-free diagnostic codes and messages."""
+    if isinstance(exc, DatabaseConfigError):
+        return exc.error_code, str(exc)
+
+    code = exc.args[0] if getattr(exc, "args", None) else None
+    msg_lower = str(exc).lower()
+
+    if code == 1045 or "access denied" in msg_lower:
+        return "auth_failed", "Database authentication failed. Verify MYSQL_USER and MYSQL_PASSWORD."
+    if code == 1049 or "unknown database" in msg_lower:
+        return "database_not_found", "Configured MySQL database was not found. Check MYSQL_DATABASE."
+    if code == 1146 or "doesn't exist" in msg_lower:
+        return "schema_missing", "Required database tables are missing. Import database/schema.sql and database/seed.sql."
+    if code in (2003, 2005, 2006, 2013) or "can't connect" in msg_lower or "timed out" in msg_lower:
+        return "connection_failed", "Could not connect to the hosted MySQL server. Check MYSQL_HOST, MYSQL_PORT, firewall, and SSL settings."
+    if "ssl" in msg_lower or "certificate" in msg_lower or "tls" in msg_lower:
+        return "ssl_error", "TLS/SSL handshake with MySQL failed. Check MYSQL_SSL and MYSQL_SSL_CA."
+    return "db_error", "A database error occurred while processing the request."
 
 
 def _adapt_sql(sql: str, backend: str) -> str:
@@ -32,6 +113,11 @@ def _adapt_sql(sql: str, backend: str) -> str:
 
 
 def _init_sqlite_if_needed():
+    if Config.IS_VERCEL:
+        raise DatabaseConfigError(
+            "SQLite local file storage is disabled on Vercel. Configure a hosted MySQL database via environment variables.",
+            error_code="sqlite_disabled_on_vercel",
+        )
     db_path = Path(Config.SQLITE_PATH)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     need_seed = not db_path.exists()
@@ -280,16 +366,22 @@ def _bootstrap_sqlite_schema_and_seed(conn: sqlite3.Connection):
                 (scheme_id, doc_map[doc_code], is_req, d_order, note_en, note_en, note_en),
             )
 
-    admin_hash = generate_password_hash(Config.ADMIN_PASSWORD)
-    conn.execute(
-        "INSERT OR IGNORE INTO admin_users (username, password_hash, role) VALUES (?, ?, 'admin')",
-        (Config.ADMIN_USERNAME, admin_hash),
-    )
+    if Config.ADMIN_USERNAME and Config.ADMIN_PASSWORD:
+        admin_hash = generate_password_hash(Config.ADMIN_PASSWORD)
+        conn.execute(
+            "INSERT OR IGNORE INTO admin_users (username, password_hash, role) VALUES (?, ?, 'admin')",
+            (Config.ADMIN_USERNAME, admin_hash),
+        )
     conn.commit()
 
 
 def reset_sqlite_db():
-    """Rebuild SQLite database cleanly from seed_data.py (for tests)."""
+    """Rebuild SQLite database cleanly from seed_data.py (for local tests only)."""
+    if Config.IS_VERCEL:
+        raise DatabaseConfigError(
+            "reset_sqlite_db is disabled on Vercel.",
+            error_code="sqlite_disabled_on_vercel",
+        )
     db_path = Path(Config.SQLITE_PATH)
     if db_path.exists():
         db_path.unlink()
@@ -300,6 +392,11 @@ def reset_sqlite_db():
 def get_conn():
     backend = get_backend()
     if backend == "sqlite":
+        if Config.IS_VERCEL:
+            raise DatabaseConfigError(
+                "SQLite local file storage is disabled on Vercel. Set DB_BACKEND=mysql and configure hosted MySQL env vars.",
+                error_code="sqlite_disabled_on_vercel",
+            )
         _init_sqlite_if_needed()
         conn = sqlite3.connect(str(Config.SQLITE_PATH))
         conn.row_factory = sqlite3.Row
@@ -312,30 +409,58 @@ def get_conn():
             raise
         finally:
             conn.close()
-    else:
-        if not HAS_PYMYSQL:
-            raise RuntimeError(
-                "PyMySQL is not installed. Run `pip install -r requirements.txt` "
-                "or set DB_BACKEND=sqlite in .env for offline local testing."
+    elif backend == "mysql":
+        missing = _missing_mysql_vars()
+        if missing:
+            raise DatabaseConfigError(
+                f"Database environment variable(s) missing: {', '.join(missing)}.",
+                error_code="missing_env",
             )
-        conn = pymysql.connect(
-            host=Config.MYSQL_HOST,
-            port=Config.MYSQL_PORT,
-            user=Config.MYSQL_USER,
-            password=Config.MYSQL_PASSWORD,
-            database=Config.MYSQL_DATABASE,
-            charset="utf8mb4",
-            cursorclass=pymysql.cursors.DictCursor,
-            autocommit=False,
-        )
+        if not HAS_PYMYSQL:
+            raise DatabaseConfigError(
+                "PyMySQL driver is not installed. Ensure requirements.txt is installed.",
+                error_code="driver_missing",
+            )
+        ssl_ctx = _build_ssl_context()
+        connect_kwargs = {
+            "host": Config.MYSQL_HOST,
+            "port": Config.MYSQL_PORT,
+            "user": Config.MYSQL_USER,
+            "password": Config.MYSQL_PASSWORD,
+            "database": Config.MYSQL_DATABASE,
+            "charset": "utf8mb4",
+            "cursorclass": pymysql.cursors.DictCursor,
+            "autocommit": False,
+            "connect_timeout": 8,
+            "read_timeout": 10,
+            "write_timeout": 10,
+        }
+        if ssl_ctx is not None:
+            connect_kwargs["ssl"] = ssl_ctx
+
+        try:
+            conn = pymysql.connect(**connect_kwargs)
+        except Exception as exc:
+            err_code, err_msg = _classify_mysql_error(exc)
+            raise DatabaseUnavailableError(err_msg, error_code=err_code) from exc
+
         try:
             yield conn, "mysql"
             conn.commit()
-        except Exception:
+        except (DatabaseConfigError, DatabaseUnavailableError):
             conn.rollback()
             raise
+        except Exception as exc:
+            conn.rollback()
+            err_code, err_msg = _classify_mysql_error(exc)
+            raise DatabaseUnavailableError(err_msg, error_code=err_code) from exc
         finally:
             conn.close()
+    else:
+        raise DatabaseConfigError(
+            "Unsupported DB_BACKEND value. Use 'mysql' (production) or 'sqlite' (local dev only).",
+            error_code="invalid_backend",
+        )
 
 
 def fetch_all(sql: str, params=()):
@@ -365,8 +490,38 @@ def execute(sql: str, params=()):
 
 
 def check_health():
+    """Return secret-free database and configuration health status."""
+    backend = get_backend()
+    base = {
+        "backend": backend,
+        "secret_key_configured": bool(Config.SECRET_KEY),
+        "ssl_enabled": bool(Config.MYSQL_SSL or Config.MYSQL_SSL_CA) if backend == "mysql" else False,
+    }
     try:
         row = fetch_one("SELECT COUNT(*) AS cnt FROM schemes WHERE is_active = 1")
-        return {"ok": True, "backend": get_backend(), "active_schemes": row["cnt"]}
-    except Exception as exc:
-        return {"ok": False, "backend": get_backend(), "error": str(exc)}
+        return {
+            **base,
+            "ok": bool(Config.SECRET_KEY),
+            "db_connected": True,
+            "active_schemes": int(row["cnt"]) if row else 0,
+            **({} if Config.SECRET_KEY else {
+                "error_code": "missing_secret_key",
+                "error": "SECRET_KEY environment variable is not configured.",
+            }),
+        }
+    except (DatabaseConfigError, DatabaseUnavailableError) as exc:
+        return {
+            **base,
+            "ok": False,
+            "db_connected": False,
+            "error_code": exc.error_code,
+            "error": str(exc),
+        }
+    except Exception:
+        return {
+            **base,
+            "ok": False,
+            "db_connected": False,
+            "error_code": "health_check_failed",
+            "error": "Database connectivity check failed.",
+        }

@@ -1,6 +1,6 @@
 """Page routes Blueprint for YojanaMitra AI."""
 from flask import Blueprint, render_template, session, request
-from app.i18n import normalize_lang
+from yojanamitra.i18n import normalize_lang
 
 pages_bp = Blueprint("pages", __name__)
 

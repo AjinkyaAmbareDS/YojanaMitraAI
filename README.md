@@ -84,10 +84,29 @@ This automatically bootstraps `data/yojanamitra_dev.db` from the exact same cano
 
 ---
 
-## Admin Panel Credentials (Default Demo)
-- URL: `http://127.0.0.1:5000/admin`
-- Username: `admin`
-- Password: `YojanaAdmin@2027` *(change `ADMIN_PASSWORD` in `.env` before deploying!)*
+## Admin Panel Credentials
+Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` (local) or Vercel Project Environment Variables.
+When generating `database/seed.sql` with your admin login included, run:
+```powershell
+$env:ADMIN_USERNAME="admin"; $env:ADMIN_PASSWORD="your-strong-password"
+python database/build_seed_sql.py
+```
+
+---
+
+## Deploying to Vercel
+
+1. Push this repository to GitHub (confirm `.env` is ignored via `.gitignore`).
+2. Import the repo into [Vercel](https://vercel.com) — `app.py` exposes the Flask instance named `app`, `vercel.json` routes dynamic requests to `/app.py`, and `public/` assets are served directly from Vercel's CDN at `/css/...`, `/js/...`, and `/i18n/...`.
+3. Provision a managed MySQL 8.0 database (e.g., TiDB Cloud, Aiven, Railway) and import `database/schema.sql` and `database/seed.sql`.
+4. Add these **Environment Variables** in Vercel Project Settings:
+   - `FLASK_ENV=production`
+   - `SECRET_KEY` (long random string)
+   - `DB_BACKEND=mysql`
+   - `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`
+   - `MYSQL_SSL=true` (if your managed MySQL requires TLS)
+   - `ADMIN_USERNAME`, `ADMIN_PASSWORD`
+5. Deploy! Visit `/api/health` to confirm live MySQL connectivity.
 
 ---
 
@@ -109,26 +128,29 @@ Validates:
 ## Project Structure
 ```text
 Yojana mitra AI/
-├── run.py                      # Server entry point
-├── config.py                   # Env config & forbidden sensitive keys
-├── requirements.txt
+├── app.py                      # Vercel / WSGI entry point (exposes Flask `app`)
+├── run.py                      # Local dev runner (python run.py)
+├── vercel.json                 # Vercel routing config
+├── .gitignore                  # Ignores .env, venv, *.db, .vercel
+├── config.py                   # Env-only config (no hardcoded secrets)
+├── requirements.txt            # All direct & runtime dependencies pinned
 ├── .env.example
 ├── database/
 │   ├── schema.sql              # MySQL 8.0 DDL (utf8mb4)
 │   ├── seed.sql                # Pure MySQL seed data (10 schemes, 37 rules, 16 docs)
 │   ├── seed_data.py            # Canonical multilingual seed definitions
 │   └── build_seed_sql.py       # Regenerates seed.sql from seed_data.py
-├── app/
-│   ├── __init__.py             # Flask app factory
-│   ├── db.py                   # MySQL (PyMySQL) + opt-in SQLite adapter
+├── yojanamitra/
+│   ├── __init__.py             # Flask app factory (static_folder=../public)
+│   ├── db.py                   # MySQL (PyMySQL + SSL) + opt-in SQLite adapter
 │   ├── eligibility_engine.py   # Deterministic rule engine
 │   ├── readiness_engine.py     # Topological DAG planner & readiness score
 │   ├── validators.py           # Profile validation + anti-Aadhaar/bank guard
-│   ├── i18n.py                 # EN / HI / MR helpers
+│   ├── i18n.py                 # EN / HI / MR helpers (reads public/i18n)
 │   ├── routes_pages.py         # Jinja2 page routes
 │   └── routes_api.py           # REST APIs + Admin CRUD
 ├── templates/                  # 9 responsive HTML templates
-├── static/
+├── public/                     # Static assets served at root (Vercel CDN)
 │   ├── css/style.css           # Deep navy glassmorphism theme
 │   ├── js/{app,wizard,pages,hero3d}.js
 │   └── i18n/{en,hi,mr}.json    # Full UI translation bundles

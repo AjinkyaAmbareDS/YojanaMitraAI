@@ -12,9 +12,12 @@ sys.path.insert(0, str(ROOT))
 
 os.environ["DB_BACKEND"] = "sqlite"
 os.environ["SQLITE_PATH"] = str(ROOT / "data" / "test_yojanamitra.db")
+os.environ.setdefault("SECRET_KEY", "test-only-ephemeral-secret-key")
+os.environ.setdefault("ADMIN_USERNAME", "admin")
+os.environ.setdefault("ADMIN_PASSWORD", "test-only-admin-pass")
 
-from app.db import reset_sqlite_db
-from app import create_app
+from yojanamitra.db import reset_sqlite_db
+from app import app as flask_app
 
 SAMPLE_PROFILES = [
     {
@@ -152,7 +155,7 @@ SAMPLE_PROFILES = [
 
 def run_tests():
     reset_sqlite_db()
-    app = create_app()
+    app = flask_app
     app.config["TESTING"] = True
 
     # 1. Health check
@@ -234,7 +237,7 @@ def run_tests():
         assert c.get("/api/admin/catalog").status_code == 401
         bad = c.post("/api/admin/login", json={"username": "admin", "password": "wrong"})
         assert bad.status_code == 401
-        ok = c.post("/api/admin/login", json={"username": "admin", "password": os.environ.get("ADMIN_PASSWORD", "YojanaAdmin@2027")})
+        ok = c.post("/api/admin/login", json={"username": os.environ["ADMIN_USERNAME"], "password": os.environ["ADMIN_PASSWORD"]})
         assert ok.status_code == 200
         cat = c.get("/api/admin/catalog").get_json()
         assert len(cat["schemes"]) == 10
